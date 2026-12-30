@@ -4,7 +4,29 @@
 
 Plain Markdown `SKILL.md` playbooks — zero binaries, zero lock-in. Works with Claude Code, Antigravity, Codex, Cursor, or any coding agent that loads `SKILL.md` skills.
 
-![Ticket delivery workflow and WORK.md tracking](docs/screenshots/workflow-pipeline.png)
+```mermaid
+flowchart LR
+  subgraph Spec["Plan & specify"]
+    JT[jira-ticket]
+    CR[check-reference]
+    TB[ticket-briefing]
+    WT[write-ticket]
+  end
+  subgraph Build["Build & verify"]
+    TW[ticket-workflow]
+    T[tests]
+    D[diagnose]
+    VC[verify-changes]
+    R[rebase-onto-helper]
+  end
+  subgraph Ship["Review & communicate"]
+    PR[pr-review]
+    WS[writing-std]
+  end
+  Spec --> TW
+  TW --> T & D & VC & R
+  Build --> PR & WS
+```
 
 ## Included skills
 
