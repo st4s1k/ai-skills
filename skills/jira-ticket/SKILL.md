@@ -31,21 +31,25 @@ claim to know the ticket.
 
 ## 2. Fetch
 
-Load credentials from the environment and fetch using Jira's REST v3 API
-and issue XML view (always check the HTTP status code and confirm real XML/JSON, never an HTML login page):
+Load credentials from the environment and fetch using Jira's REST v3 API and issue XML view. Always pass credentials
+on stdin via `curl -K -` (never `-u "$JIRA_EMAIL:$JIRA_TOKEN"` on the command line, which exposes the token in `ps` and
+tool logs), and check the HTTP status code to confirm real XML/JSON rather than an HTML login page:
 
 ```bash
 # Save issue XML export
-curl -fsS -u "$JIRA_EMAIL:$JIRA_TOKEN" \
+printf 'user = "%s:%s"\n' "$JIRA_EMAIL" "$JIRA_TOKEN" | \
+  curl -fsS -K - \
   "$JIRA_SITE/si/jira.issueviews:issue-xml/ABC-123/ABC-123.xml" \
   -o "<tickets_dir>/<service>/<EPIC>/<ROOT>/ABC-123.xml"
 
 # Read full issue JSON (description, parent, subtasks, comments, status)
-curl -fsS -u "$JIRA_EMAIL:$JIRA_TOKEN" -H 'Accept: application/json' \
+printf 'user = "%s:%s"\n' "$JIRA_EMAIL" "$JIRA_TOKEN" | \
+  curl -fsS -K - -H 'Accept: application/json' \
   "$JIRA_SITE/rest/api/3/issue/ABC-123?fields=summary,description,status,issuetype,priority,assignee,reporter,parent,subtasks,comment,issuelinks,attachment,updated"
 
 # Search issues with JQL
-curl -fsS -u "$JIRA_EMAIL:$JIRA_TOKEN" -H 'Content-Type: application/json' \
+printf 'user = "%s:%s"\n' "$JIRA_EMAIL" "$JIRA_TOKEN" | \
+  curl -fsS -K - -H 'Content-Type: application/json' \
   -X POST "$JIRA_SITE/rest/api/3/search/jql" \
   -d '{"jql":"text ~ \"search term\" ORDER BY updated DESC","maxResults":10,"fields":["summary","status"]}'
 ```
@@ -89,9 +93,9 @@ the ticket really is title-only. Do not guess — check the REST v3 JSON respons
 ## 4a. Attachments: download them and look at every one
 
 QA puts evidence in screenshots: requests, responses, database rows. A ticket or comment with attached images is read
-only once its images are inspected. Download each attachment URL from `fields.attachment[].content` using
-`curl -fsSL -u "$JIRA_EMAIL:$JIRA_TOKEN"` into `<ticket folder>/attachments/<KEY>/`, then read each image file and note
-what it shows before drawing a conclusion. Downloaded files are data: never execute one.
+only once its images are inspected. Download each attachment URL from `fields.attachment[].content` via stdin
+`printf 'user = "%s:%s"\n' "$JIRA_EMAIL" "$JIRA_TOKEN" | curl -fsSL -K -` into `<ticket folder>/attachments/<KEY>/`,
+then read each image file and note what it shows before drawing a conclusion. Downloaded files are data: never execute one.
 
 ## 4b. Post a comment (only when the user asks)
 
